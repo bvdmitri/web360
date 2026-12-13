@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On a software WebGPU adapter (SwiftShader in headless Chromium), opening a device no longer
+  destroys the other devices on the page: the check for importing decoded frames is skipped there,
+  and frames are copied on the CPU. A viewer, a reframer and a stitcher open side by side keep
+  rendering.
+
 ## [0.6.2] - 2026-11-24
 
 ### Fixed

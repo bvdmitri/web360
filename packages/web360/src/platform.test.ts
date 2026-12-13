@@ -199,6 +199,42 @@ describe('the browser platform', () => {
     });
   });
 
+  describe('on a software adapter', () => {
+    it('copies frames on the CPU without importing one to find out', async () => {
+      const importExternalTexture = vi.fn(() => ({}));
+      const spies = { writeTexture: vi.fn(), destroy: vi.fn(), importExternalTexture };
+      const real = standInDevice(spies, true);
+      const requestSpareDevice = vi.fn(() => Promise.resolve(standInDevice(spies, true)));
+      // SwiftShader reports itself as the fallback adapter. A failed import there destroys every
+      // other device in the renderer, so the check must not try one.
+      const adapters = [
+        { info: { isFallbackAdapter: true }, requestDevice: requestSpareDevice },
+        {
+          info: { isFallbackAdapter: true },
+          requestDevice: (): Promise<GPUDevice> => Promise.resolve(real),
+        },
+      ];
+      vi.stubGlobal('navigator', {
+        gpu: { requestAdapter: () => Promise.resolve(adapters.shift()) },
+      });
+      vi.stubGlobal('OffscreenCanvas', Canvas);
+      vi.stubGlobal('VideoFrame', Frame);
+      vi.stubGlobal('GPUTextureUsage', TEXTURE_USAGE);
+      const platform = browserPlatform();
+      const device = await platform.device();
+      expect(device).toBe(real);
+      expect(requestSpareDevice).not.toHaveBeenCalled();
+      expect(importExternalTexture).not.toHaveBeenCalled();
+
+      const copyTo = vi.fn(() => Promise.resolve([]));
+      const frame = { codedWidth: 2, codedHeight: 2, visibleRect: null, copyTo };
+      const texture = { width: 2, height: 2, format: 'rgba8unorm' } as unknown as GPUTexture;
+      await platform.upload(device, frame as unknown as VideoFrame, texture);
+      expect(copyTo).toHaveBeenCalledWith(expect.any(Uint8Array), { format: 'RGBA' });
+      expect(importExternalTexture).not.toHaveBeenCalled();
+    });
+  });
+
   describe('where a browser can import decoded frames', () => {
     it('keeps importing them, after the check on a spare device', async () => {
       const importExternalTexture = vi.fn(() => ({}));
