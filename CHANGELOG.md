@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-13
+
 ### Fixed
 
 - On a software WebGPU adapter (SwiftShader in headless Chromium), opening a device no longer
@@ -130,6 +132,7 @@ All notable changes to this project are documented here. The format follows
 - `Web360Error` codes for what stops a rendition: no WebGPU, no WebCodecs, an unsupported codec, a
   missing lens file, an unreadable recording, a decode failure.
 
+[0.6.3]: https://github.com/bvdmitri/web360/releases/tag/v0.6.3
 [0.6.2]: https://github.com/bvdmitri/web360/releases/tag/v0.6.2
 [0.6.1]: https://github.com/bvdmitri/web360/releases/tag/v0.6.1
 [0.6.0]: https://github.com/bvdmitri/web360/releases/tag/v0.6.0
