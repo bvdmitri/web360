@@ -1,6 +1,6 @@
 # ADR 0022: A decoded frame reaches WebGPU by import, or by the CPU where it cannot
 
-Status: accepted (2026-10-20)
+Status: accepted (2026-10-20); a software adapter skips the check, set by ADR 0027
 
 ## Context
 

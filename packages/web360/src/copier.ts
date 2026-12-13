@@ -102,12 +102,26 @@ export function cpuFrameCopier(device: GPUDevice): FrameCopier {
  * device is lost, so the answer is no. The spare device needs its own adapter (an adapter makes
  * one device) and is destroyed after. A browser without `OffscreenCanvas` or `VideoFrame` to make
  * the frame with is taken at its word.
+ *
+ * A software adapter (`info.isFallbackAdapter`, SwiftShader in headless Chromium) is answered no
+ * without the import: where it fails there, it destroys every other device in the renderer (a
+ * viewer on the page, a reframer in a worker), not only the spare one. Copying on the CPU is right
+ * everywhere, and a software adapter is slow either way.
  */
 export async function canImportFrames(gpu: GPU): Promise<boolean> {
   if (typeof OffscreenCanvas === 'undefined' || typeof VideoFrame === 'undefined') return true;
   const adapter = await gpu.requestAdapter();
-  const device = await adapter?.requestDevice();
-  if (device === undefined) return true;
+  if (adapter === null) return true;
+  return isSoftware(adapter) ? false : canImportOn(adapter);
+}
+
+function isSoftware(adapter: GPUAdapter): boolean {
+  // Absent in a browser older than `GPUAdapter.info`, which is then taken for a hardware one.
+  return 'info' in adapter && adapter.info.isFallbackAdapter;
+}
+
+async function canImportOn(adapter: GPUAdapter): Promise<boolean> {
+  const device = await adapter.requestDevice();
   const canvas = new OffscreenCanvas(PROBE_SIZE, PROBE_SIZE);
   canvas.getContext('2d')?.fillRect(0, 0, PROBE_SIZE, PROBE_SIZE);
   const frame = new VideoFrame(canvas, { timestamp: 0 });
